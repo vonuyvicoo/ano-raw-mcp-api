@@ -1,0 +1,49 @@
+generator client {
+    provider = "prisma-client-js"
+    output   = "../prisma/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+generator zod {
+    provider = "prisma-zod-generator"
+    output   = "../prisma/generated/zod"
+}
+
+model Employee {
+    employee_id String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+    first_name  String    @db.VarChar(100)
+    last_name   String    @db.VarChar(100)
+    position    String?   @db.VarChar(100)
+    date_hired  DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+    time_logs   TimeLog[]
+
+    @@map("employees")
+}
+
+model Project {
+    project_id   String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+    project_name String    @db.VarChar(150)
+    location     String?   @db.VarChar(150)
+    start_date   DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+    end_date     DateTime? @db.Date
+    time_logs    TimeLog[]
+
+    @@map("projects")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model TimeLog {
+    log_id       String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+    employee_id  String    @db.Uuid
+    project_id   String    @db.Uuid
+    log_date     DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+    hours_worked Decimal?  @db.Decimal(5, 2)
+    employees    Employee  @relation(fields: [employee_id], references: [employee_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_employee")
+    projects     Project   @relation(fields: [project_id], references: [project_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_project")
+
+    @@map("time_logs")
+}
